@@ -1,0 +1,358 @@
+------ Helper functions -----
+local fncs = require('config.functions')
+
+local map = vim.keymap.set
+local nmap_leader = fncs.nmap_leader
+local vmap_leader = fncs.vmap_leader
+local nmap = fncs.nmap
+local imap = fncs.imap
+local vmap = fncs.vmap
+
+------ Mappings -------
+
+-- Change buffers with H / L
+nmap('<S-h>', '<cmd>bprevious<CR>', 'Prev buffer')
+nmap('<S-l>', '<cmd>bnext<CR>', 'Next buffer')
+
+-- General helpers
+nmap_leader('fn', '<cmd>enew<CR>', 'New File')
+nmap_leader('X', function()
+  Snacks.bufdelete.delete()
+end, 'Close Buffer')
+nmap('<C-q>', '<cmd>wqall!<CR>', 'Save all & exit')
+nmap('<C-c>', 'ciw', 'Change inner word')
+nmap('<C-s>', '<cmd>w<CR>', 'Quicksave')
+
+-- Newlines in Insert
+imap('<C-S-j>', '<C-o>o', 'New Line Below (Insert)')
+imap('<C-S-k>', '<C-o>O', 'New Line Above (Insert)')
+
+-- Comment Lines
+nmap_leader('/', '<cmd>normal gcc<cr>', 'Comment Line')
+vmap_leader('/', '<cmd>normal gcc<cr>', 'Comment Line')
+
+-- Escape Terminal Mode
+map('t', '<C-x>', '<C-\\><C-N>', { desc = 'Exit Terminal Mode' })
+
+-- Insert mode nav
+imap('<C-a>', '<ESC>I')
+imap('<C-e>', '<ESC>A')
+imap('<C-h>', '<Left>')
+imap('<C-l>', '<Right>')
+imap('<C-j>', '<Down>')
+imap('<C-k>', '<Up>')
+
+-- Paste before/after current line
+nmap('[p', '<Cmd>exe "iput! " . v:register<CR>', 'Paste Above')
+nmap(']p', '<Cmd>exe "iput " . v:register<CR>', 'Paste Below')
+
+-- Swap '^' and '0'
+nmap('0', '^')
+
+-- Center search results
+nmap('n', 'nzzzv', 'Next search result')
+nmap('N', 'Nzzzv', 'Prev search result')
+
+-- Clear hl
+nmap('<Esc>', '<cmd>nohlsearch<CR>', 'Clear hl')
+
+-- Smart Splits
+-- local ss = require('smart-splits')
+-- Navigation
+-- nmap('<C-h>', ss.move_cursor_left, 'SmartSplit Left')
+-- nmap('<C-j>', ss.move_cursor_down, 'SmartSplit Down')
+-- nmap('<C-k>', ss.move_cursor_up, 'SmartSplit Up')
+-- nmap('<C-l>', ss.move_cursor_right, 'SmartSplit Right')
+-- -- Resizing
+-- nmap('<C-h>', ss.resize_left, 'SmartSplit Resize-Left')
+-- nmap('<C-j>', ss.resize_down, 'SmartSplit Resize-Down')
+-- nmap('<C-k>', ss.resize_up, 'SmartSplit Resize-Up')
+-- nmap('<C-l>', ss.resize_right, 'SmartSplit Resize-Right')
+--
+-- Pane movement *ENABLE IF NOT USING REX*
+nmap('<C-h>', '<C-w>h')
+nmap('<C-j>', '<C-w>j')
+nmap('<C-k>', '<C-w>k')
+nmap('<C-l>', '<C-w>l')
+
+-- Indenting
+vmap('>', '>gv')
+vmap('<', '<gv')
+
+-- Disable mappings
+nmap('q:', '', 'Disable q:')
+imap('<C-b>', '')
+imap('<C-f>', '')
+
+----- Plugin Mappings -----
+
+-- Trouble
+nmap('[q', function()
+  if require('trouble').is_open() then
+    require('trouble').prev({ skip_groups = true, jump = true })
+  else
+    local ok, err = pcall(vim.cmd.cprev)
+    if not ok then
+      vim.notify(err, vim.log.levels.ERROR)
+    end
+  end
+end, 'Previous Trouble/QF Item')
+nmap(']q', function()
+  if require('trouble').is_open() then
+    require('trouble').next({ skip_groups = true, jump = true })
+  else
+    local ok, err = pcall(vim.cmd.cprev)
+    if not ok then
+      vim.notify(err, vim.log.levels.ERROR)
+    end
+  end
+end, 'Next Trouble/QF Item')
+
+nmap_leader('xx', '<cmd>Trouble diagnostics toggle<CR>', 'Diagnostics (Trouble)')
+nmap_leader('xX', '<cmd>Trouble diagnostics toggle filter.buf=0<CR>', 'Buffer Diagnostics (Trouble)')
+nmap_leader('cs', '<cmd>Trouble symbols toggle focus=false<CR>', 'Symbols (Trouble)')
+nmap_leader('cl', '<cmd>Trouble lsp toggle focus=false win.position=right<CR>', 'LSP Definitions/Refs (Trouble)')
+nmap_leader('xL', '<cmd>Trouble loclist toggle<CR>', 'Location List (Trouble)')
+nmap_leader('xQ', '<cmd>Trouble qflist toggle<CR>', 'Quickfix List (Trouble)')
+nmap_leader('xt', '<cmd>Trouble todo open<CR>', 'Todo Comments (Trouble)')
+
+-- Treesitter ( Inspect Tree & Highlights )
+nmap_leader('Ti', function()
+  vim.show_pos()
+end, 'Inspect Pos')
+nmap_leader('TI', function()
+  vim.treesitter.inspect_tree()
+  vim.api.nvim_input('I')
+end, 'Inspect Tree')
+
+-- Conform
+nmap_leader('cf', function()
+  require('conform').format({ async = true })
+end, 'Format File')
+
+-- Flash/Folke
+vim.keymap.set({ 'n', 'x', 'o' }, 's', function()
+  require('flash').jump()
+end, { desc = 'Flash' })
+
+vim.keymap.set({ 'n', 'x', 'o' }, 'S', function()
+  require('flash').treesitter()
+end, { desc = 'Flash Treesitter' })
+
+-- LemonLSP
+nmap('[d', function()
+  require('lemon').diagnostic_prev()
+end, 'Prev diagnostic')
+nmap(']d', function()
+  require('lemon').diagnostic_next()
+end, 'Next diagnostic')
+nmap('K', function()
+  require('lemon').hover()
+end, 'Hover doc')
+nmap('gd', function()
+  require('lemon').definition()
+end, 'Go to definition')
+nmap_leader('ca', function()
+  require('lemon').code_action()
+end, 'Code actions')
+nmap_leader('cr', vim.lsp.buf.rename, 'LSP rename')
+nmap_leader('uh', function()
+  require('lemon').inlay_hint.toggle()
+end, 'Toggle Inlay Hints')
+
+-- Mini.map
+
+nmap_leader('mf', '<Cmd>lua MiniMap.toggle_focus()<CR>', 'Focus (toggle)')
+nmap_leader('mr', '<Cmd>lua MiniMap.refresh()<CR>', 'Refresh')
+nmap_leader('ms', '<Cmd>lua MiniMap.toggle_side()<CR>', 'Side (toggle)')
+nmap_leader('mt', '<Cmd>lua MiniMap.toggle()<CR>', 'Toggle')
+
+-- Configuration Files
+nmap_leader('fCi', function()
+  vim.cmd('edit ' .. vim.fn.stdpath('config') .. '/init.lua')
+end, 'Open Init')
+nmap_leader('fCm', function()
+  vim.cmd('edit ' .. vim.fn.stdpath('config') .. '/lua/config/mappings.lua')
+end, 'Open Mappings')
+nmap_leader('fCa', function()
+  vim.cmd('edit ' .. vim.fn.stdpath('config') .. '/lua/config/autocmds.lua')
+end, 'Open Aucmnds')
+nmap_leader('fCo', function()
+  vim.cmd('edit ' .. vim.fn.stdpath('config') .. '/lua/config/options.lua')
+end, 'Open Options')
+
+-- Snacks Pickers
+nmap_leader('<space>', function()
+  Snacks.picker.smart()
+end, 'Smart Find Files')
+nmap('<C-n>', function()
+  Snacks.picker.explorer()
+end, 'File Explorer')
+nmap_leader('e', function()
+  Snacks.picker.explorer()
+end, 'File Explorer')
+nmap_leader('fg', function()
+  Snacks.picker.grep()
+end, 'Grep')
+nmap_leader('fb', function()
+  Snacks.picker.buffers()
+end, 'Buffers')
+nmap_leader('ff', function()
+  Snacks.picker.files()
+end, 'Find Files')
+nmap_leader('fG', function()
+  Snacks.picker.git_files()
+end, 'Find Git Files')
+nmap_leader('fp', function()
+  Snacks.picker.projects()
+end, 'Projects')
+nmap_leader('fr', function()
+  Snacks.picker.recent()
+end, 'Recent')
+nmap_leader('gb', function()
+  Snacks.picker.git_branches()
+end, 'Git Branches')
+nmap_leader('gl', function()
+  Snacks.picker.git_log()
+end, 'Git Log')
+nmap_leader('gL', function()
+  Snacks.picker.git_log_line()
+end, 'Git Log Line')
+nmap_leader('gs', function()
+  Snacks.picker.git_status()
+end, 'Git Status')
+nmap_leader('gS', function()
+  Snacks.picker.git_stash()
+end, 'Git Stash')
+nmap_leader('gd', function()
+  Snacks.picker.git_diff()
+end, 'Git Diff (Hunks)')
+nmap_leader('gf', function()
+  Snacks.picker.git_log_file()
+end, 'Git Log File')
+nmap_leader('gi', function()
+  Snacks.picker.gh_issue()
+end, 'GitHub Issues (Open)')
+nmap_leader('gI', function()
+  Snacks.picker.gh_issue({ state = 'all' })
+end, 'GitHub Issues (All)')
+nmap_leader('gp', function()
+  Snacks.picker.gh_pr()
+end, 'GitHub Pull Requests (Open)')
+nmap_leader('gP', function()
+  Snacks.picker.gh_pr({ state = 'all' })
+end, 'GitHub Pull Requests (All)')
+nmap_leader('sb', function()
+  Snacks.picker.lines()
+end, 'Buffer Lines')
+nmap_leader('sB', function()
+  Snacks.picker.grep_buffers()
+end, 'Grep Open Buffers')
+nmap_leader('s"', function()
+  Snacks.picker.registers()
+end, 'Registers')
+nmap_leader('s/', function()
+  Snacks.picker.search_history()
+end, 'Search History')
+nmap_leader('sa', function()
+  Snacks.picker.autocmds()
+end, 'Aucmds')
+nmap_leader('sc', function()
+  Snacks.picker.command_history()
+end, 'Command History')
+nmap_leader('sC', function()
+  Snacks.picker.commands()
+end, 'Commands')
+nmap_leader('sd', function()
+  Snacks.picker.diagnostics()
+end, 'Diagnostics')
+nmap_leader('sD', function()
+  Snacks.picker.diagnostics_buffer()
+end, 'Buffer Diagnostics')
+nmap_leader('sh', function()
+  Snacks.picker.help()
+end, 'Help Pages')
+nmap_leader('sH', function()
+  Snacks.picker.highlights()
+end, 'Highlights')
+nmap_leader('si', function()
+  Snacks.picker.icons()
+end, 'Icons')
+nmap_leader('sj', function()
+  Snacks.picker.jumps()
+end, 'Jumps')
+nmap_leader('sk', function()
+  Snacks.picker.keymaps()
+end, 'Keymaps')
+nmap_leader('sl', function()
+  Snacks.picker.loclist()
+end, 'Location List')
+nmap_leader('sm', function()
+  Snacks.picker.marks()
+end, 'Marks')
+nmap_leader('sM', function()
+  Snacks.picker.man()
+end, 'Man Pages')
+nmap_leader('sq', function()
+  Snacks.picker.qflist()
+end, 'QF List')
+nmap_leader('sR', function()
+  Snacks.picker.resume()
+end, 'Resume Last Picker')
+nmap_leader('su', function()
+  Snacks.picker.undo()
+end, 'Undo History')
+nmap_leader('uc', function()
+  Snacks.picker.colorschemes()
+end, 'Colorschemes')
+nmap_leader('ss', function()
+  Snacks.picker.lsp_symbols()
+end, 'LSP Symbols')
+nmap_leader('sS', function()
+  Snacks.picker.lsp_workspace_symbols()
+end, 'LSP Workspace Symbols')
+nmap_leader('bs', function()
+  Snacks.scratch()
+end, 'Toggle Scratch')
+nmap_leader('bS', function()
+  Snacks.scratch.select()
+end, 'Select Scratch')
+nmap_leader('bo', function()
+  Snacks.bufdelete.other()
+end, 'Delete other Buffers')
+nmap_leader('bd', function()
+  Snacks.bufdelete.delete()
+end, 'Delete Buffer')
+nmap_leader('ba', function()
+  Snacks.bufdelete.all()
+end, 'Delete all Buffers')
+nmap_leader('cR', function()
+  Snacks.rename.rename_file()
+end, 'Rename File')
+nmap_leader('gg', function()
+  Snacks.lazygit()
+end, 'LazyGit')
+nmap('<C-/>', function()
+  Snacks.terminal()
+end, 'Terminal')
+nmap_leader('fz', function()
+  Snacks.picker.zoxide()
+end, 'Zoxide')
+nmap_leader('st', function()
+  Snacks.picker.todo_comments()
+end, 'Todo Comments')
+nmap('gr', function()
+  Snacks.picker.lsp_references()
+end, 'LSP References')
+nmap('gI', function()
+  Snacks.picker.lsp_implementations()
+end, 'LSP Implementation')
+nmap('gy', function()
+  Snacks.picker.lsp_type_definitions()
+end, 'LSP Type Definition')
+nmap('gai', function()
+  Snacks.picker.lsp_incoming_calls()
+end, 'LSP Incoming Calls')
+nmap('gao', function()
+  Snacks.picker.lsp_outgoing_calls()
+end, 'LSP Outgoing Calls')
